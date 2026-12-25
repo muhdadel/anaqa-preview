@@ -115,7 +115,7 @@ dialog.sheet--quick{width:min(29rem,100%);padding:0}
 .tag__flat{display:none}.tag__flat img{width:100%;aspect-ratio:3/4;object-fit:cover}
 .rail__scene svg{position:absolute;inset:0;width:100%;height:100%}.rail__scene path{fill:none;stroke:#4a4743;stroke-width:2}
 /* the first photo arrives alone, then the others */
-.rail:not(.is-full) .print{visibility:hidden}.rail:not(.is-full) .print+.print img{display:none}
+.rail:not(.is-full) .print{visibility:hidden}.rail:not(.is-full) .print+.print img,.js #main>:has(.rail:not(.is-full,.is-flat))~* img{display:none}
 .print{--w:calc(var(--tall)*min(var(--r),.8));position:absolute;top:0;left:calc(var(--w)/-2);width:var(--w);height:calc(var(--tall) + 1rem);padding-top:1rem;transform-origin:50% 0;will-change:transform;cursor:pointer}
 .print img{display:block;width:100%;height:100%;object-fit:cover;box-shadow:0 .1rem .3rem rgb(30 26 20/.16),0 1.2rem 2.4rem rgb(30 26 20/.16)}
 .print::before,.print::after{content:"";position:absolute;z-index:1;top:-.15rem;width:.3rem;height:1.5rem;border-radius:.08rem;background:#3b3834}.print::before{left:14%}.print::after{right:14%}
