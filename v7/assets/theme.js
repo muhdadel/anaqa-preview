@@ -117,7 +117,8 @@
     $$('[data-only]', box).forEach((b) => b.addEventListener('click', () => { $$('[data-only]', box).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); const k = b.dataset.only; told = true; const some = list.map((x, i) => (x.el.dataset.in.split(' ').includes(k) ? i : -1)).filter((i) => i > -1); rail.only(k ? new Set(some) : null); if (k && some.length < 9) rail.go(some[some.length >> 1]); }));
     $$('[data-only]', box).slice(1).forEach((b) => { if (list.filter((x) => x.el.dataset.in.split(' ').includes(b.dataset.only)).length < 3) b.hidden = true; });
     let wheel = 0; canvas.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.2) return; e.preventDefault(); wheel += e.deltaX; if (Math.abs(wheel) > 60) { rail.by(Math.sign(wheel) * (document.dir === 'rtl' ? -1 : 1)); wheel = 0; } }, { passive: false });
-    new IntersectionObserver(([x]) => rail.live(x.isIntersecting)).observe(canvas);
+    rail.live(false); const lead1 = $('img', prints[0]); let begun = false; let seen = true; const begin = () => { if (begun) return; begun = true; box.classList.add('is-full'); rail.live(seen); }; if (lead1.complete) begin(); else { lead1.addEventListener('load', begin); lead1.addEventListener('error', begin); setTimeout(begin, 6000); }
+    new IntersectionObserver(([x]) => { seen = x.isIntersecting; if (begun) rail.live(seen); }).observe(canvas);
   });
 
   /* product photos: count them on a phone */
