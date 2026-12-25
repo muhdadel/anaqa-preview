@@ -118,6 +118,27 @@
     swipe($('.wardrobe__in', w), step);
   });
 
+  /* try the look: tap a woman and she steps forward */
+  $$('[data-lineup]').forEach((l) => {
+    const people = $$('[data-person]', l); const panels = $$('[data-inlook]', l); const n = people.length; let at = 0; if (!n) return;
+    const go = (i, tell) => {
+      at = (i + n) % n;
+      people.forEach((p, k) => {
+        let d = k - at; if (d > n / 2) d -= n; if (d < -n / 2) d += n; const a = Math.abs(d);
+        p.style.cssText = `--d:${d};--a:${Math.min(a, 1)};--z:${a};--o:${a > 3 ? 0 : 1}`; p.classList.toggle('is-on', !d);
+        p.tabIndex = d ? -1 : 0; p.setAttribute('aria-pressed', String(!d)); p.style.pointerEvents = a > 3 ? 'none' : '';
+      });
+      panels.forEach((p, k) => p.classList.toggle('is-on', k === at));
+      if (tell) say($('.wear__name', panels[at]).textContent.trim());
+    };
+    people.forEach((p, i) => p.addEventListener('click', () => { if (i === at) $('[data-quick]', panels[at])?.click(); else go(i, true); }));
+    const side = document.dir === 'rtl' ? -1 : 1;
+    $$('[data-step]', l).forEach((b) => b.addEventListener('click', () => go(at + Number(b.dataset.step) * side, true)));
+    const stage = $('[data-stage]', l);
+    stage.addEventListener('keydown', (e) => { const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (s) { e.preventDefault(); go(at + s, true); people[at].focus({ preventScroll: true }); } });
+    swipe(stage, (s) => go(at + s, true)); go(0);
+  });
+
   /* the lookbook: one leaf turns over the other */
   $$('[data-book]').forEach((b) => {
     const leaves = $$('[data-leaf]', b); const n = leaves.length; let at = 0; if (!n) return;

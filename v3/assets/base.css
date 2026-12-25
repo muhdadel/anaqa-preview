@@ -116,6 +116,27 @@ dialog.sheet--quick{width:min(29rem,100%);padding:0}
 .statement h1{font-size:clamp(3rem,8.2vw,8rem);line-height:1}
 .statement p{font-size:1.125rem}
 
+/* try the look */
+.lineup{padding-block-end:clamp(5rem,11vw,10rem);text-align:center}
+.lineup>p{margin-block-start:.75rem}
+.lineup__stage{position:relative;height:clamp(28rem,70svh,54rem);margin-block-start:1rem;overflow:hidden;touch-action:pan-y;--gap:14.5vw}
+.person{position:absolute;bottom:2%;left:50%;height:94%;padding:0;border:0;background:none;transform-origin:50% 100%;transform:translateX(calc(-50% + var(--d,0)*var(--gap))) scale(calc(1 - var(--a,0)*.14));z-index:calc(10 - var(--z,0));opacity:var(--o,1);transition:transform 1.1s var(--slow),opacity .8s}
+.person img{height:100%;width:auto;max-width:none;pointer-events:none;filter:saturate(.45) contrast(.42) brightness(1.42);transition:filter 1.1s var(--slow)}
+.person.is-on img{filter:none}
+@media (hover:hover){.person:not(.is-on):hover img{filter:saturate(.8) contrast(.75) brightness(1.15)}}
+.person__photo{aspect-ratio:3/4;object-fit:cover}
+.person:focus-visible{outline-offset:-3px}
+.lineup__panel{display:grid;grid-template-columns:3rem minmax(0,40rem) 3rem;justify-content:center;align-items:start;gap:0 1rem;padding:1.5rem var(--side) 0}
+.js .lineup__looks{display:grid}.js .inlook{grid-area:1/1}
+.js .inlook:not(.is-on){visibility:hidden}
+.js .inlook.is-on{animation:fade .8s}
+.inlook ul{display:flex;justify-content:center;gap:1.5rem clamp(2rem,6vw,5rem)}
+.wear{display:grid;justify-items:center;align-content:end;gap:.15rem}
+.wear__also{color:var(--soft)}
+.wear__name{font:400 1.75rem/1.2 var(--display);-webkit-text-stroke:.35px currentColor}.wear__name a{display:inline-block;text-decoration:none}.wear__name a::first-letter{text-transform:uppercase}
+html:not(.js) .lineup__stage{display:flex;overflow-x:auto}html:not(.js) .person{position:static;transform:none;flex:none}
+@media (max-width:59.99em){.lineup__stage{height:min(70svh,38rem);--gap:33vw}.lineup__panel{grid-template-columns:3rem minmax(0,1fr) 3rem;gap:0;padding-inline:.5rem}.inlook ul{display:grid;gap:1.25rem}.wear__name{font-size:1.5rem}}
+
 /* the lookbook */
 .book{position:relative}
 .book__leaves{display:grid;touch-action:pan-y}
