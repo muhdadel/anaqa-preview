@@ -1,0 +1,149 @@
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const root = document.documentElement;
+  const base = window.anaqa.root.replace(/\/$/, '');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const say = (text) => { const p = $('[data-say]'); p.textContent = ''; setTimeout(() => { p.textContent = text; }, 60); };
+
+  /* dialogs */
+  const show = (d) => { if (d && !d.open) d.showModal(); };
+  document.addEventListener('click', (e) => {
+    const open = e.target.closest('[data-open]');
+    if (open && !e.metaKey && !e.ctrlKey) { e.preventDefault(); show(document.getElementById(open.dataset.open)); return; }
+    if (e.target.closest('[data-close]')) { e.target.closest('dialog').close(); return; }
+    if (e.target.matches('dialog.sheet')) { const b = e.target.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) e.target.close(); }
+    $$('details[data-menu][open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $$('details[data-menu][open]').forEach((d) => { d.open = false; $('summary', d).focus(); }); });
+  document.addEventListener('change', (e) => { if (e.target.matches('[data-autosubmit]')) e.target.form.submit(); });
+
+  /* choose a size without leaving the page */
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-quick]');
+    if (!b || e.metaKey || e.ctrlKey || e.defaultPrevented) return;
+    e.preventDefault();
+    const url = b.dataset.quick.split('?')[0];
+    b.setAttribute('aria-busy', 'true');
+    try {
+      const r = await fetch(`${url}?section_id=quick-view`);
+      if (!r.ok) throw r;
+      const part = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('.quick');
+      if (!part) throw r;
+      const d = $('#quick'); $('[data-quick-body]', d).replaceChildren(part); show(d);
+    } catch { location.href = url; }
+    b.removeAttribute('aria-busy');
+  });
+
+  /* cart */
+  function putCart(html) {
+    const next = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-cart-body]');
+    $('[data-cart-body]').replaceWith(next);
+    const c = $('[data-cart-count]'); c.textContent = next.dataset.count; c.hidden = next.dataset.count === '0';
+  }
+  const post = async (path, body) => {
+    const r = await fetch(`${base}/${path}`, { method: 'POST', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body });
+    const data = await r.json(); if (!r.ok) throw new Error(data.description || data.message || ''); return data;
+  };
+  document.addEventListener('submit', async (e) => {
+    const form = e.target.closest('[data-buy]'); if (!form) return;
+    e.preventDefault();
+    const err = $('[data-buy-error]', form); const btn = $('[type=submit]', form); err.hidden = true; btn.classList.add('is-busy');
+    try {
+      const body = new FormData(form); body.append('sections', 'cart-drawer');
+      const data = await post('cart/add.js', body);
+      putCart(data.sections['cart-drawer']); $('#quick').close(); show($('#cart')); say(window.anaqa.added);
+    } catch (x) { err.textContent = x.message || window.anaqa.failed; err.hidden = false; }
+    btn.classList.remove('is-busy');
+  });
+  document.addEventListener('invalid', (e) => {
+    const form = e.target.closest?.('[data-buy]'); if (!form) return;
+    e.preventDefault(); const err = $('[data-buy-error]', form); err.textContent = window.anaqa.choose; err.hidden = false;
+    $('input:not(:disabled)[type=radio],select', form)?.focus({ preventScroll: true });
+  }, true);
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-line]'); if (!b) return;
+    const box = $('[data-cart-body]'); box.classList.add('is-busy');
+    try {
+      const body = new FormData(); body.append('line', b.dataset.line); body.append('quantity', b.dataset.to); body.append('sections', 'cart-drawer');
+      const data = await post('cart/change.js', body); putCart(data.sections['cart-drawer']); $('[data-cart-body] button').focus();
+    } catch (x) { box.classList.remove('is-busy'); const p = $('[data-cart-error]'); p.textContent = x.message || window.anaqa.failed; p.hidden = false; }
+  });
+
+  /* a chosen size: price, size table row, bar at the bottom */
+  document.addEventListener('change', (e) => {
+    const form = e.target.closest('[data-buy]'); if (!form || e.target.name !== 'id') return;
+    $('[data-buy-error]', form).hidden = true;
+    const piece = form.closest('[data-piece]'); if (!piece) return;
+    const name = e.target.nextElementSibling?.textContent.trim();
+    $$('.chart tr[data-size]', piece).forEach((r) => r.classList.toggle('is-on', r.dataset.size === name));
+    const add = $('[data-bar-add]'); if (add) { add.textContent = `${add.dataset.add}${name ? ` · ${name}` : ''}`; if (e.target.dataset.price) $('[data-bar-price]').textContent = e.target.dataset.price; }
+  });
+  document.addEventListener('click', (e) => { const a = e.target.closest('[data-open-fold]'); const f = a && $(a.getAttribute('href')); if (f) { e.preventDefault(); f.open = true; f.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); $('summary', f).focus({ preventScroll: true }); } });
+  const bar = $('[data-buybar]');
+  if (bar) {
+    const form = $('[data-piece] [data-buy]');
+    new IntersectionObserver(([x]) => { const on = !x.isIntersecting; bar.classList.toggle('is-on', on); bar.inert = !on; bar.setAttribute('aria-hidden', String(!on)); }).observe($('[type=submit]', form));
+    $('[data-bar-add]').addEventListener('click', () => { if (!form.checkValidity()) { form.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); } form.requestSubmit(); });
+  }
+
+  /* with or without hijab */
+  const setModel = (m) => { root.dataset.model = m; try { localStorage.setItem('anaqa-model', m); } catch { /* storage is off */ } $$('[data-model-switch] input').forEach((i) => { i.checked = i.value === m; }); };
+  $$('[data-model-switch]').forEach((f) => f.addEventListener('change', (e) => setModel(e.target.value)));
+  setModel(root.dataset.model);
+  $$('[data-model-link]').forEach((a) => a.addEventListener('click', () => setModel(a.dataset.modelLink)));
+
+  /* sideways swipes */
+  const swipe = (el, go) => {
+    let x = null; let y;
+    el.addEventListener('pointerdown', (e) => { x = e.clientX; y = e.clientY; });
+    addEventListener('pointerup', (e) => { if (x === null) return; const dx = e.clientX - x; const dy = e.clientY - y; x = null; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { el.dataset.swiped = '1'; setTimeout(() => delete el.dataset.swiped, 50); go(dx < 0 ? 1 : -1); } });
+    addEventListener('pointercancel', () => { x = null; });
+    el.addEventListener('click', (e) => { if (el.dataset.swiped) { e.preventDefault(); e.stopPropagation(); } }, true);
+    el.addEventListener('dragstart', (e) => e.preventDefault());
+  };
+
+  /* the wardrobe: point at a piece, or tap it, and it opens */
+  $$('[data-wardrobe]').forEach((w) => {
+    const all = $$('[data-garment]', w); const tags = $$('[data-tag]', w); if (!all.length) return;
+    let at = Math.max(0, all.findIndex((g) => g.classList.contains('is-on'))); let wait;
+    const go = (i) => { at = i; all.forEach((g, k) => g.classList.toggle('is-on', k === i)); tags.forEach((t, k) => t.classList.toggle('is-on', k === i)); };
+    const step = (n) => { const seen = all.filter((g) => g.offsetParent); const k = seen.indexOf(all[at]) + n * (document.dir === 'rtl' ? -1 : 1); if (seen[k]) go(all.indexOf(seen[k])); };
+    all.forEach((g, i) => {
+      g.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(wait); wait = setTimeout(() => go(i), 90); });
+      g.addEventListener('pointerleave', () => clearTimeout(wait));
+      g.addEventListener('focus', () => { if (g.matches(':focus-visible')) go(i); });
+      g.addEventListener('click', (e) => { if (i !== at) { e.preventDefault(); go(i); } });
+    });
+    swipe($('.wardrobe__in', w), step);
+  });
+
+  /* the lookbook: one leaf turns over the other */
+  $$('[data-book]').forEach((b) => {
+    const leaves = $$('[data-leaf]', b); const n = leaves.length; let at = 0; if (!n) return;
+    const go = (i, tell) => {
+      const was = at; at = (i + n) % n;
+      leaves.forEach((l, k) => { l.classList.toggle('is-on', k === at); l.classList.toggle('was-on', k === was && was !== at); });
+      [at + 1, at - 1].forEach((k) => $$('img[loading=lazy]', leaves[(k + n) % n]).forEach((im) => { im.loading = 'eager'; }));
+      $('[data-book-count]', b).textContent = `${at + 1} / ${n}`; if (tell) say($('h3', leaves[at]).textContent.trim());
+    };
+    $$('[data-turn]', b).forEach((x) => x.addEventListener('click', () => go(at + Number(x.dataset.turn), true)));
+    swipe($('[data-leaves]', b), (s) => go(at + s * (document.dir === 'rtl' ? -1 : 1), true));
+    $('[data-book-count]', b).textContent = `1 / ${n}`;
+    new IntersectionObserver(([x], o) => { if (x.isIntersecting) { o.disconnect(); go(0); } }, { rootMargin: '300px' }).observe(b);
+  });
+
+  /* one tweed, two ways */
+  $$('[data-ways]').forEach((w) => {
+    const tabs = $$('[data-way-tab]', w); const pairs = $$('[data-way]', w);
+    tabs.forEach((t, i) => t.addEventListener('click', () => { tabs.forEach((x, k) => x.setAttribute('aria-pressed', String(k === i))); pairs.forEach((p, k) => p.classList.toggle('is-on', k === i)); }));
+  });
+
+  /* product photos: count them on a phone */
+  const shots = $('[data-shots]'); const now = $('[data-shot-now]');
+  if (shots && now) [...shots.children].forEach((s, i) => new IntersectionObserver(([x]) => { if (x.isIntersecting) now.textContent = i + 1; }, { root: shots, threshold: 0.6 }).observe(s));
+  $$('[data-related]').forEach((r) => new IntersectionObserver(async ([x], o) => {
+    if (!x.isIntersecting) return; o.disconnect();
+    try { const t = await (await fetch(r.dataset.url)).text(); const got = new DOMParser().parseFromString(t, 'text/html').querySelector('[data-related]'); if (got) r.replaceChildren(...got.children); } catch { /* no suggestions */ }
+  }, { rootMargin: '400px' }).observe(r));
+})();
