@@ -95,7 +95,7 @@
     const step = () => (A < 1 ? 0.205 : 0.215);
     const off = (it) => { let q = it.at - S.pos; if (N > 9) { q = ((q % N) + N) % N; if (q > N / 2) q -= N; } return q; };
     const place = (it) => {
-      const q = off(it); let sp = 0; for (const o of items) if (o !== it && o.open > 0.001) { const e = q - off(o); sp += cl(e * 1.6, -1, 1) * o.open * (A < 1 ? 0.175 : 0.2); } const come = (1 - it.in) * 2.6;
+      const q = off(it); let sp = 0; for (const o of items) if (o !== it && o.open > 0.001) { const e = q - off(o); sp += cl(e * 1.6, -1, 1) * o.open * (A < 1 ? 0.175 : 0.2); } const come = (1 - it.in) * 2.6 * (it.from || 1);
       const a = (q * step() + sp + come) * dir / R; const p = on(a); p[2] += it.open * 0.17; p[1] += (1 - it.vis) * 1.6; it.xyz = p; it.q = q; it.face = mix(1.12 * dir, 0, it.open) + a * 0.5 + it.tw; return it;
     };
     const paint = (it, u) => { gl.uniform3fv(u.pos, it.xyz); gl.uniform4f(u.m, it.face + (solo ? S.turn : 0), it.roll, it.bend, 0); gl.uniform1f(u.alpha, 1); gl.uniform3fv(u.mean, it.shape.mean); gl.bindTexture(gl.TEXTURE_2D, it.tex); gl.bindVertexArray(it.mesh.a); gl.drawElements(gl.TRIANGLES, it.mesh.n, gl.UNSIGNED_SHORT, 0); };
@@ -116,7 +116,7 @@
       else if (!S.drag) { const a = (S.to - S.pos) * 60 - S.vel * 13.5; S.vel += a * dt; S.pos += S.vel * dt; if (Math.abs(S.to - S.pos) < 0.0008 && Math.abs(S.vel) < 0.004) { S.pos = S.to; S.vel = 0; } else busy = true; }
       const acc = cl((S.vel - v0) / dt * step(), -9, 9); const c = near(); const still = !S.drag && Math.abs(S.to - S.pos) < 0.42 && S.choose;
       for (const [i, it] of items.entries()) {
-        if (it.in < 1 && ready >= Math.min(items.length, 5)) { const b = Math.max(0, S.age - 0.15 - i * 0.02); it.iv = (it.iv || 0) + ((1 - it.in) * 22 - (it.iv || 0) * 8.4) * dt; const p = it.in; if (b > 0) it.in = Math.min(1.02, it.in + it.iv * dt); it.pushed = (it.in - p) / dt; if (Math.abs(1 - it.in) < 0.002 && Math.abs(it.iv) < 0.02) it.in = 1; busy = true; }
+        if (it.in < 1 && it.tex && items[0].tex) { it.from ||= it !== items[0] && items[0].open > 0.05 && off(it) < 0 ? -1 : 1; const b = Math.max(0, S.age - 0.15 - i * 0.02); it.iv = (it.iv || 0) + ((1 - it.in) * 22 - (it.iv || 0) * 8.4) * dt; const p = it.in; if (b > 0) it.in = Math.min(1.02, it.in + it.iv * dt); it.pushed = (it.in - p) / dt; if (Math.abs(1 - it.in) < 0.002 && Math.abs(it.iv) < 0.02) it.in = 1; busy = true; }
         const goal = solo ? 1 : (it === c && still && it.want && it.in > 0.93 ? 1 : 0); it.ov = (it.ov || 0) + ((goal - it.open) * 48 - (it.ov || 0) * 11.5) * dt; it.open = cl(it.open + it.ov * dt, 0, 1.04); it.vis += (it.want - it.vis) * Math.min(1, dt * 6); it.at += (it.slot - it.at) * Math.min(1, dt * 6);
         const push = solo ? S.tv * 0.25 : acc + (it.iv ? ((it.pushed || 0) * 0.9) : 0);
         it.rv += (-46 * it.roll - 2.6 * it.rv + push * 1.15 * dir * it.wild + it.ov * 0.1) * dt; it.roll = cl(it.roll + it.rv * dt, -0.34, 0.34);

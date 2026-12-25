@@ -112,7 +112,7 @@
     const change = (i) => { lead = i; tags.forEach((t) => { const on = i > -1 && t === list[i].el; t.classList.toggle('is-on', on); t.inert = !on; }); if (i > -1 && told) { say($('h2', list[i].el).textContent.trim()); } told = false; };
     if (list.length > 3 && window.AnaqaRail) { box.classList.add('is-live'); try { rail = window.AnaqaRail(canvas, list, { calm: calm.matches, flip: document.dir === 'rtl', lost: flat, change, wall: [0.925, 0.918, 0.908], view: (a) => (a < 1 ? { height: Math.max(1.62, 0.96 / a), top: 0.235 } : { height: 1.74, top: 0.23 }) }); } catch { rail = null; } }
     if (!rail) { flat(); return; }
-    tags.forEach((t) => { t.inert = true; });
+    change(0);
     hands(canvas, rail, { tap: (i) => { if (i < 0) return; if (i === lead) location.href = $('h2 a', list[i].el).href; else { told = true; rail.go(i); } } });
     $$('[data-walk]', box).forEach((b) => b.addEventListener('click', () => { told = true; rail.by(Number(b.dataset.walk)); }));
     $$('[data-only]', box).forEach((b) => b.addEventListener('click', () => { $$('[data-only]', box).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); const k = b.dataset.only; told = true; const some = list.map((x, i) => (x.el.dataset.in.split(' ').includes(k) ? i : -1)).filter((i) => i > -1); rail.only(k ? new Set(some) : null); if (k && some.length < 9) rail.go(some[some.length >> 1]); }));
